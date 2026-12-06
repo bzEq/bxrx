@@ -18,14 +18,22 @@ func NewWrapFE(ln *net.TCPListener, pb core.PortBuilder) *WrapFE {
 	return &WrapFE{ln, pb}
 }
 
+func setPortTimeout(p core.Port, timeout int) {
+	if np, ok := p.(*core.NetPort); ok {
+		np.SetTimeout(timeout)
+	}
+}
+
 func (self *WrapFE) handshake(c net.Conn) (p core.Port, addr string, err error) {
 	p = self.pb.FromConn(c)
+	setPortTimeout(p, HANDSHAKE_TIMEOUT)
 	var b core.IoVec
 	err = p.Unpack(&b)
 	if err != nil {
 		err = core.Tr(err)
 		return
 	}
+	setPortTimeout(p, core.DEFAULT_TIMEOUT)
 	dec := gob.NewDecoder(&b)
 	var req wrap.TCPRequest
 	err = dec.Decode(&req)
@@ -77,18 +85,20 @@ func (self *WrapBE) handshake(c net.Conn, addr string) (p core.Port, err error) 
 		return
 	}
 	p = self.pb.FromConn(c)
+	setPortTimeout(p, HANDSHAKE_TIMEOUT)
 	err = p.Pack(&b)
 	if err != nil {
 		err = core.Tr(err)
 		return
 	}
+	setPortTimeout(p, core.DEFAULT_TIMEOUT)
 	return
 }
 
 func (self *WrapBE) Dial(addr string) (ch chan core.DialResult) {
 	ch = make(chan core.DialResult)
 	go func() {
-		c, err := net.Dial("tcp", self.raddr)
+		c, err := net.DialTimeout("tcp", self.raddr, DIAL_TIMEOUT)
 		if err != nil {
 			log.Println(err)
 			close(ch)

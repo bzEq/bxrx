@@ -5,8 +5,14 @@ package relayer
 import (
 	"log"
 	"net"
+	"time"
 
 	"github.com/bzEq/bxrx/core"
+)
+
+const (
+	DIAL_TIMEOUT      = 10 * time.Second
+	HANDSHAKE_TIMEOUT = 10 // seconds
 )
 
 type Options struct {
@@ -20,7 +26,7 @@ type TCPBE struct{}
 func (self *TCPBE) Dial(addr string) (ch chan core.DialResult) {
 	ch = make(chan core.DialResult)
 	go func() {
-		c, err := net.Dial("tcp", addr)
+		c, err := net.DialTimeout("tcp", addr, DIAL_TIMEOUT)
 		if err != nil {
 			log.Println(err)
 			close(ch)

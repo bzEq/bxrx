@@ -71,6 +71,10 @@ func NewNetPort(c net.Conn, pack, unpack Pass) *NetPort {
 	return NewNetPortWithTimeout(c, DEFAULT_TIMEOUT, pack, unpack)
 }
 
+func (self *NetPort) SetTimeout(timeout int) {
+	self.timeout = time.Duration(timeout) * time.Second
+}
+
 func (self *NetPort) Unpack(b *IoVec) error {
 	if err := self.conn.SetReadDeadline(time.Now().Add(self.timeout)); err != nil {
 		return Tr(err)
