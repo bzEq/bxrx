@@ -65,6 +65,9 @@ func (self *OBFSDecoder) Run(b *core.IoVec) error {
 	return nil
 }
 
+// The selected pass manager is encoded in a single byte.
+const MAX_PASS_MANAGERS = 256
+
 type RandomEncoder struct {
 	pms []*core.PassManager
 }
@@ -74,13 +77,19 @@ func (self *RandomEncoder) AddPM(p *core.PassManager) {
 }
 
 func (self *RandomEncoder) Run(b *core.IoVec) error {
-	n := int(rand.Uint32())
-	if err := self.pms[n%len(self.pms)].Run(b); err != nil {
+	if len(self.pms) == 0 {
+		return core.Tr(fmt.Errorf("No pass manager"))
+	}
+	if len(self.pms) > MAX_PASS_MANAGERS {
+		return core.Tr(fmt.Errorf("Too many pass managers: %d", len(self.pms)))
+	}
+	// Use the same byte for selection and transmission so the decoder picks
+	// the same pass manager. Keeping it random avoids a visible index pattern.
+	t := byte(rand.Uint32())
+	if err := self.pms[int(t)%len(self.pms)].Run(b); err != nil {
 		return core.Tr(err)
 	}
-	var padding bytes.Buffer
-	padding.WriteByte(byte(n))
-	b.Take(padding.Bytes())
+	b.Take([]byte{t})
 	return nil
 }
 
@@ -93,13 +102,20 @@ func (self *RandomDecoder) AddPM(p *core.PassManager) {
 }
 
 func (self *RandomDecoder) Run(b *core.IoVec) error {
+	if len(self.pms) == 0 {
+		return core.Tr(fmt.Errorf("No pass manager"))
+	}
+	if len(self.pms) > MAX_PASS_MANAGERS {
+		return core.Tr(fmt.Errorf("Too many pass managers: %d", len(self.pms)))
+	}
 	t, err := b.LastByte()
 	if err != nil {
 		return core.Tr(err)
 	}
-	n := int(t)
-	b.Drop(1)
-	return self.pms[n%len(self.pms)].Run(b)
+	if err := b.Drop(1); err != nil {
+		return core.Tr(err)
+	}
+	return self.pms[int(t)%len(self.pms)].Run(b)
 }
 
 // Must be noted HTTP codec is special, since it buffers data from reader and writer.
