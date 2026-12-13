@@ -24,11 +24,16 @@ import (
 
 var options relayer.Options
 
+const (
+	httpProxyDialTimeout      = 10 * time.Second
+	httpProxyHandshakeTimeout = 10 * time.Second
+)
+
 func newHTTPTransport(socksAddr string) *http.Transport {
 	transport := &http.Transport{
-		DialContext:           (&net.Dialer{Timeout: relayer.DIAL_TIMEOUT, KeepAlive: 30 * time.Second}).DialContext,
-		TLSHandshakeTimeout:   relayer.HANDSHAKE_TIMEOUT * time.Second,
-		ResponseHeaderTimeout: relayer.DIAL_TIMEOUT,
+		DialContext:           (&net.Dialer{Timeout: httpProxyDialTimeout, KeepAlive: 30 * time.Second}).DialContext,
+		TLSHandshakeTimeout:   httpProxyHandshakeTimeout,
+		ResponseHeaderTimeout: httpProxyDialTimeout,
 		ExpectContinueTimeout: time.Second,
 		IdleConnTimeout:       90 * time.Second,
 		// A forward proxy should not add Accept-Encoding or transparently
@@ -74,7 +79,7 @@ func proxyLocalHTTP(be core.Backend, socksAddr string) {
 	}
 	server := &http.Server{
 		Handler:           proxy,
-		ReadHeaderTimeout: relayer.DIAL_TIMEOUT,
+		ReadHeaderTimeout: httpProxyDialTimeout,
 		IdleTimeout:       90 * time.Second,
 	}
 	ln, err := net.Listen("tcp", options.LocalHTTPProxy)
