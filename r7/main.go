@@ -15,7 +15,6 @@ import (
 	"net/url"
 	"os"
 	"strconv"
-	"time"
 
 	"github.com/bzEq/bxrx/core"
 	h1p "github.com/bzEq/bxrx/proxy/http"
@@ -24,18 +23,8 @@ import (
 
 var options relayer.Options
 
-const (
-	httpProxyDialTimeout      = 10 * time.Second
-	httpProxyHandshakeTimeout = 10 * time.Second
-)
-
 func newHTTPTransport(socksAddr string) *http.Transport {
 	transport := &http.Transport{
-		DialContext:           (&net.Dialer{Timeout: httpProxyDialTimeout, KeepAlive: 30 * time.Second}).DialContext,
-		TLSHandshakeTimeout:   httpProxyHandshakeTimeout,
-		ResponseHeaderTimeout: httpProxyDialTimeout,
-		ExpectContinueTimeout: time.Second,
-		IdleConnTimeout:       90 * time.Second,
 		// A forward proxy should not add Accept-Encoding or transparently
 		// decompress responses on behalf of the client.
 		DisableCompression: true,
@@ -77,11 +66,7 @@ func proxyLocalHTTP(be core.Backend, socksAddr string) {
 		Transport: newHTTPTransport(socksAddr),
 		Relay:     fe.Capture,
 	}
-	server := &http.Server{
-		Handler:           proxy,
-		ReadHeaderTimeout: httpProxyDialTimeout,
-		IdleTimeout:       90 * time.Second,
-	}
+	server := &http.Server{Handler: proxy}
 	ln, err := net.Listen("tcp", options.LocalHTTPProxy)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

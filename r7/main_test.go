@@ -49,11 +49,12 @@ func TestNewHTTPTransportConfig(t *testing.T) {
 	if direct.Proxy != nil {
 		t.Fatal("direct transport unexpectedly has a proxy")
 	}
-	if direct.DialContext == nil {
-		t.Fatal("transport has no dial timeout")
+	if direct.DialContext != nil {
+		t.Fatal("transport should use the default dialer")
 	}
-	if direct.TLSHandshakeTimeout == 0 || direct.ResponseHeaderTimeout == 0 {
-		t.Fatal("transport is missing handshake or response-header timeout")
+	if direct.TLSHandshakeTimeout != 0 || direct.ResponseHeaderTimeout != 0 ||
+		direct.ExpectContinueTimeout != 0 || direct.IdleConnTimeout != 0 {
+		t.Fatal("transport should not set timeouts")
 	}
 	if !direct.DisableCompression {
 		t.Fatal("transport should not transparently decompress responses")
