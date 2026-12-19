@@ -21,23 +21,21 @@ type PortBuilder interface {
 	FromConn(net.Conn) Port
 }
 
-type closeReader interface {
-	CloseRead() error
-}
-
-type closeWriter interface {
-	CloseWrite() error
-}
-
 func CloseRead(c net.Conn) error {
-	if c, ok := c.(closeReader); ok {
+	if c, ok := c.(*net.TCPConn); ok {
+		return c.CloseRead()
+	}
+	if c, ok := c.(*net.UnixConn); ok {
 		return c.CloseRead()
 	}
 	return nil
 }
 
 func CloseWrite(c net.Conn) error {
-	if c, ok := c.(closeWriter); ok {
+	if c, ok := c.(*net.TCPConn); ok {
+		return c.CloseWrite()
+	}
+	if c, ok := c.(*net.UnixConn); ok {
 		return c.CloseWrite()
 	}
 	return nil
