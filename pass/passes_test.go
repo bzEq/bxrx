@@ -55,6 +55,32 @@ func TestOBFS(t *testing.T) {
 	testCodec(t, enc, dec)
 }
 
+// Encode and Decode are the same in-place permutation. Go sub-slices
+// need not be 8-byte aligned, so exercise every offset 0..7 and
+// lengths below, at, and above a 64-bit block boundary.
+func TestOBFSUnaligned(t *testing.T) {
+	var obfs FastOBFS
+	for _, l := range []int{0, 1, 2, 7, 8, 9, 15, 16, 17, 31, 32, 33, 39} {
+		for offset := 0; offset < 8; offset++ {
+			backing := make([]byte, offset+l)
+			for i := range backing {
+				backing[i] = byte(i + offset)
+			}
+			b := backing[offset : offset+l]
+			orig := append([]byte(nil), b...)
+			if _, err := obfs.Encode(b); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := obfs.Decode(b); err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(b, orig) {
+				t.Fatalf("len=%d offset=%d: round-trip gave %v, want %v", l, offset, b, orig)
+			}
+		}
+	}
+}
+
 func TestHTTP(t *testing.T) {
 	buf := &bytes.Buffer{}
 	enc := NewHTTPEncoder(buf)
